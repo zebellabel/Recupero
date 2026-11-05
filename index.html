@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Recupero & Sonno</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#4f6bed"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1a1d24;--mut:#667085;--bd:#e3e6eb;--ac:#4f6bed;--ok:#1f9d63;--wa:#d98a00;--bad:#d64545;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12141a;--card:#1b1e27;--tx:#eceef3;--mut:#9aa1b2;--bd:#2c303c;--ac:#7f95ff;--ok:#3ccf8e;--wa:#f0b429;--bad:#f06a6a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12141a;--card:#1b1e27;--tx:#eceef3;--mut:#9aa1b2;--bd:#2c303c;--ac:#7f95ff;--ok:#3ccf8e;--wa:#f0b429;--bad:#f06a6a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:8px 0 2px}h2{font-size:16px;margin:0 0 8px}
+.mut{color:var(--mut);font-size:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:12px 0}
+button{font:inherit;border:0;border-radius:10px;padding:10px 14px;background:var(--ac);color:#fff;cursor:pointer}
+button.sec{background:transparent;color:var(--ac);border:1px solid var(--bd)}
+button:disabled{opacity:.5}
+textarea{width:100%;box-sizing:border-box;font:inherit;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:8px;min-height:60px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.thumbs img{height:84px;border-radius:8px;border:1px solid var(--bd)}
+.score{font-size:52px;font-weight:700;line-height:1}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;color:#fff}
+.ok{background:var(--ok)}.attenzione{background:var(--wa)}.allerta{background:var(--bad)}
+.sig{border-top:1px solid var(--bd);padding:8px 0}.sig:first-of-type{border-top:0}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+ul{padding-left:20px;margin:4px 0}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}td{padding:6px 4px;border-top:1px solid var(--bd);font-size:14px;vertical-align:top}td input{font:inherit;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px}details>summary{cursor:pointer}
+</style></head>
+<body><main>
+<h1>Recupero & Sonno</h1>
+<div class="mut">Carica gli screenshot del sonno dello ScanWatch (app Withings) e ricevi un’analisi del recupero.</div>
+
+<div id="sem"></div>
+<details class="card" id="set"><summary><strong>Impostazioni</strong> <span class="mut" id="setst"></span></summary>
+<p class="mut">Chiave API Anthropic, modello e profilo restano solo su questo dispositivo.</p>
+<input id="key" type="password" placeholder="Chiave API (sk-ant-...)" style="width:100%;box-sizing:border-box;margin:4px 0;padding:8px">
+<input id="mdl" placeholder="Modello (es. claude-sonnet-5-5)" style="width:100%;box-sizing:border-box;margin:4px 0;padding:8px">
+<textarea id="prof" placeholder="Profilo: età, peso, obiettivi, allenamento, baseline, integratori…" style="min-height:120px"></textarea>
+<button id="savs" style="margin-top:6px">Salva</button></details>
+<div class="card">
+<h2>1 · Screenshot</h2>
+<input id="f" type="file" accept="image/*" multiple hidden>
+<button class="sec" id="pick">Scegli screenshot</button>
+<div class="thumbs" id="th"></div>
+<h2 style="margin-top:10px">2 · Note (facoltative)</h2>
+<textarea id="notes" placeholder="Es. come ti senti, gola, stress, alcol, allenamento, caffè tardi…"></textarea>
+<div class="mut" style="margin-top:8px">Caffeina di ieri: <input id="caf" type="number" min="0" max="20" style="width:56px"> caffè · ultimo alle <input id="cafh" type="time"></div>
+<h2 style="margin-top:10px">Check del mattino (30 secondi)</h2>
+<div id="qz"></div>
+<div style="margin-top:10px"><button id="go" disabled>Analizza</button> <span class="mut" id="st"></span></div>
+</div>
+
+<div id="out"></div>
+
+<div class="card"><div class="row"><h2>Scheda allenamento</h2><span><input id="pdf" type="file" accept="application/pdf" hidden><button class="sec" id="pdfb">Importa PDF</button></span></div><div class="mut" id="pst"></div><div id="plan"></div></div>
+
+<div class="card" id="hist">
+<div class="row"><h2>Storico</h2><span><button class="sec" id="exp">Esporta</button> <button class="sec" id="impb">Importa</button> <button class="sec" id="clr">Cancella</button><input id="imp" type="file" accept=".json" hidden></span></div>
+<div class="scroll" id="spark"></div>
+<div class="mut" id="hl"></div>
+</div>
+<p class="mut">Strumento informativo: non è un dispositivo medico e non sostituisce il parere di un medico. Lo storico resta salvato solo in questo browser.</p>
+</main>
+<div id="tb" style="display:none;position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--ac);color:#fff;justify-content:space-between;align-items:center;z-index:9"><span id="tn"></span><strong id="tt" style="font-size:22px"></strong><button id="tx" style="background:#0004">Stop</button></div>
+<script>
+const $=id=>document.getElementById(id);
+let files=[],sample=null,H=[];
+const KEY="recupero-storico-v1";
+const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||"";localStorage.setItem(k,v)}catch(e){return ""}};
+let PROFILE=ls("ap");
+try{H=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){H=[]}
+
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+
+async function shrink(file){
+  const url=URL.createObjectURL(file);
+  const img=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=url});
+  const s=Math.min(1,1400/Math.max(img.width,img.height));
+  const c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  URL.revokeObjectURL(url);
+  return new Promise(r=>c.toBlob(b=>r(b),"image/jpeg",.85));
+}
+
+$("pick").onclick=()=>$("f").click();
+$("f").onchange=async e=>{
+  $("st").textContent="Preparo le immagini…";
+  for(const f of e.target.files){try{files.push(await shrink(f))}catch(_){}}
+  e.target.value="";
+  const th=$("th");th.textContent="";
+  files.forEach(b=>{const i=new Image();i.src=URL.createObjectURL(b);th.appendChild(i)});
+  $("st").textContent=files.length?files.length+" immagine/i":"";
+  $("go").disabled=!files.length||!sample;
+};
+
+function histCompact(){return H.slice(-14).map(h=>({data:h.date,score:h.score,...h.metrics,q:h.q}))}
+
+$("go").onclick=async()=>{
+  if(!sample)return;
+  $("go").disabled=true;$("st").textContent="Analisi in corso…";
+  const prompt=`Sei un analista di dati del sonno e del recupero (stile Welltory). Ti passo screenshot dell’app Withings (ScanWatch) e note dell’utente. Leggi i valori visibili (durata, fasi del sonno, risvegli, frequenza cardiaca a riposo/minima, HRV, frequenza respiratoria, SpO2, deviazione temperatura, punteggio sonno, ecc.).
+Storico precedente dell’utente (per confrontare con la sua baseline personale): ${JSON.stringify(histCompact())}
+Note utente: ${$("notes").value||"nessuna"}
+Check mattutino (scala 1-5, sintomi a parole): ${JSON.stringify(getQ())}. Incrocia soggettivo e dati oggettivi: se sintomi, energia o umore peggiorano insieme a FC a riposo più alta, HRV più bassa o temperatura più alta, aumenta il rischio malattia; segnala le discrepanze (si sente bene ma i dati dicono recupero scarso, o viceversa).
+Caffeina ieri: ${$("caf").value||"non indicata"} caffè, ultimo alle ${$("cafh").value||"?"}. Anche con alta tolleranza soggettiva, valuta se la caffeina serale può ridurre il sonno profondo, alzare la FC notturna o abbassare l’HRV, confrontando con lo storico.
+Gli screenshot possono venire da Withings (sonno, FC, HRV, SpO2, temperatura) e/o da Welltory (Morning report con FC a riposo, FC notturna, baseline personale, readiness, trend). Ignora le parti sfocate o bloccate dal paywall.
+Profilo utente: ${PROFILE}
+Produci un report in stile Welltory: preparazione giornaliera (alta/media/bassa), trend complessivo (in forma/teso/affaticato), confronto di ogni valore con la baseline personale (storico e baseline del profilo), indicazione per l’allenamento di oggi (la sua settimana: palestra 3 volte, bici, seduta a casa) e un outlook sul rischio di ammalarsi nei prossimi 3-5 giorni (FC a riposo in aumento, HRV in calo, respirazione più alta, temperatura elevata, SpO2 bassa, sonno frammentato o debito di sonno cumulato). Distingui la notte singola dal trend cronico: una buona notte può convivere con un debito di sonno accumulato. Non inventare valori non visibili: usa null. Sii prudente, non fare diagnosi.
+Nei metrics: fc_riposo = FC a riposo (da Welltory se visibile, altrimenti FC notturna bassa sostenuta, mai il minimo assoluto); hrv = HRV (RMSSD) media degli ultimi 90 minuti di sonno come mostra Withings; durata_h = ore di sonno. Il livello verde/giallo/rosso è calcolato dall’app da questi valori: spiega i segnali senza contraddirlo.
+Rispondi SOLO con JSON valido in italiano, senza testo extra né backtick:
+{"date":"AAAA-MM-GG o stringa vuota","metrics":{"durata_h":n,"profondo_min":n,"rem_min":n,"risvegli":n,"fc_riposo":n,"hrv":n,"resp":n,"spo2":n,"temp_dev":n,"sleep_score":n,"fc_media":n,"fc_min":n,"fc_max":n,"hrv_ultimi90":n},"recovery_score":0-100,"recovery_label":"breve","illness_risk":"basso|moderato|alto","summary":"2-3 frasi","readiness":{"daily":"alta|media|bassa","trend":"in forma|teso|affaticato","note":"breve"},"training":{"intensity":"massima|moderata|leggera|riposo","note":"consiglio per oggi"},"baseline":[{"metric":"","today":"","baseline":"","status":"ok|attenzione|allerta"}],"outlook":{"horizon":"prossimi 3-5 giorni","note":"1-2 frasi"},"signals":[{"name":"","value":"","status":"ok|attenzione|allerta","note":"spiegazione breve"}],"advice":["..."],"data_quality":"cosa mancava o era poco leggibile"}`;
+  try{
+    const r=await callClaude(prompt,files);
+    const t=r.text;const d=JSON.parse(t.slice(t.indexOf("{"),t.lastIndexOf("}")+1));
+    const dt=d.date||new Date().toISOString().slice(0,10);H=H.filter(h=>h.date!==dt);H.push({date:dt,score:d.recovery_score,risk:d.illness_risk,metrics:{...(d.metrics||{}),caffe:+$("caf").value||null,caffe_ultimo:$("cafh").value||null},q:getQ()});
+    try{localStorage.setItem(KEY,JSON.stringify(H.slice(-900)))}catch(_){}
+    window.LVL=engine();showSem();render(d);drawHist();$("st").textContent="";
+  }catch(err){
+    $("st").textContent="Errore: "+(err&&err.message||"riprova");
+  }
+  $("go").disabled=false;
+};
+
+function render(d){
+  const o=$("out");o.textContent="";
+  const c=el("div","card");
+  const top=el("div","row");
+  const l=el("div");l.appendChild(el("div","mut","Recupero"));l.appendChild(el("div","score",String(d.recovery_score)));l.appendChild(el("div","mut",d.recovery_label||""));
+  const rk=({verde:"basso",giallo:"moderato",rosso:"alto"})[(window.LVL||{}).lvl]||d.illness_risk||"basso";
+  const rr=el("div");rr.style.textAlign="right";rr.appendChild(el("div","mut","Rischio malattia/sovraccarico"));
+  rr.appendChild(el("span","pill "+(rk==="alto"?"allerta":rk==="moderato"?"attenzione":"ok"),rk));
+  top.append(l,rr);c.appendChild(top);
+  c.appendChild(el("p",null,d.summary||""));o.appendChild(c);
+  const rd=d.readiness,tr=d.training,ol=d.outlook;
+  if(rd||tr||ol){const k=el("div","card");k.appendChild(el("h2",null,"Come stai oggi"));
+    if(rd)k.appendChild(el("p",null,"Preparazione: "+rd.daily+" · Trend: "+rd.trend+(rd.note?" — "+rd.note:"")));
+    if(tr)k.appendChild(el("p",null,"Allenamento oggi: "+tr.intensity+(tr.note?" — "+tr.note:"")));
+    if(ol)k.appendChild(el("p",null,"Outlook "+(ol.horizon||"")+": "+(ol.note||"")));
+    o.appendChild(k)}
+  if((d.baseline||[]).length){const b=el("div","card");b.appendChild(el("h2",null,"Confronto con la tua baseline"));
+    d.baseline.forEach(x=>{const r=el("div","row sig");r.appendChild(el("span",null,x.metric+": "+x.today+" (baseline "+x.baseline+")"));r.appendChild(el("span","pill "+(x.status||"ok"),x.status||"ok"));b.appendChild(r)});o.appendChild(b)}
+  if((d.signals||[]).length){
+    const s=el("div","card");s.appendChild(el("h2",null,"Segnali"));
+    d.signals.forEach(x=>{const w=el("div","sig");const r=el("div","row");
+      r.appendChild(el("strong",null,x.name+(x.value?": "+x.value:"")));
+      r.appendChild(el("span","pill "+(x.status||"ok"),x.status||"ok"));
+      w.appendChild(r);w.appendChild(el("div","mut",x.note||""));s.appendChild(w)});
+    o.appendChild(s);
+  }
+  if((d.advice||[]).length){
+    const a=el("div","card");a.appendChild(el("h2",null,"Cosa fare oggi"));
+    const u=el("ul");d.advice.forEach(x=>u.appendChild(el("li",null,x)));a.appendChild(u);o.appendChild(a);
+  }
+  if(d.data_quality){o.appendChild(el("div","mut","Note sui dati: "+d.data_quality))}
+  o.scrollIntoView({behavior:"smooth"});
+}
+
+function drawHist(){
+  if(!H.length){$("spark").textContent="";$("hl").textContent="Nessuno storico: importa un backup se ne hai uno.";return}
+  const w=Math.max(300,H.length*40),h=90,p=10;
+  const pts=H.map((x,i)=>[p+i*((w-2*p)/Math.max(1,H.length-1)),h-p-(Math.max(0,Math.min(100,x.score||0))/100)*(h-2*p)]);
+  const NS="http://www.w3.org/2000/svg";
+  const s=document.createElementNS(NS,"svg");s.setAttribute("viewBox","0 0 "+w+" "+h);s.setAttribute("width",w);s.setAttribute("height",h);
+  const pl=document.createElementNS(NS,"polyline");pl.setAttribute("points",pts.map(q=>q.join(",")).join(" "));
+  pl.setAttribute("fill","none");pl.setAttribute("stroke","var(--ac)");pl.setAttribute("stroke-width","2");s.appendChild(pl);
+  pts.forEach(q=>{const c=document.createElementNS(NS,"circle");c.setAttribute("cx",q[0]);c.setAttribute("cy",q[1]);c.setAttribute("r",3);c.setAttribute("fill","var(--ac)");s.appendChild(c)});
+  $("spark").textContent="";$("spark").appendChild(s);
+  $("hl").textContent=H.length+" analisi salvate · ultimo punteggio "+H[H.length-1].score;
+}
+const QS=[["energia","Energia"],["umore","Umore"],["stress","Stress"],["dolori","Dolori muscolari"]];
+(()=>{const z=$("qz");QS.forEach(([k,l])=>{const r=el("div","row");r.style.margin="6px 0";r.appendChild(el("span",null,l+" (1 basso – 5 alto)"));const s=el("select");s.id="q_"+k;for(let i=1;i<=5;i++){const o=el("option",null,String(i));o.value=i;s.appendChild(o)}s.value=3;r.appendChild(s);z.appendChild(r)});
+const r=el("div","row");r.style.margin="6px 0";r.appendChild(el("span",null,"Sintomi"));const s=el("select");s.id="q_sint";["nessuno","gola","naso chiuso/raffreddore","tosse","febbricola","altro"].forEach(t=>{const o=el("option",null,t);o.value=t;s.appendChild(o)});r.appendChild(s);z.appendChild(r)})();
+function getQ(){const q={};QS.forEach(([k])=>q[k]=+$("q_"+k).value);q.sintomi=$("q_sint").value;return q}
+$("exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({storico:H,scheda:PLAN,pesi:WLOG})],{type:"application/json"}));a.download="storico-recupero.json";a.click()};
+$("impb").onclick=()=>$("imp").click();
+$("imp").onchange=async e=>{try{let a=JSON.parse(await e.target.files[0].text());if(!Array.isArray(a)){if(a.scheda){PLAN=a.scheda;ls("plan",JSON.stringify(PLAN))}if(a.pesi){WLOG=a.pesi;ls("wlog",JSON.stringify(WLOG))}a=a.storico||[];renderPlan()}if(Array.isArray(a)){const m={};H.concat(a).forEach(x=>m[x.date]=Object.assign(m[x.date]||{},x));H=Object.values(m).sort((x,y)=>x.date<y.date?-1:1);try{localStorage.setItem(KEY,JSON.stringify(H.slice(-900)))}catch(_){}drawHist();showSem()}}catch(_){alert("File non valido")}e.target.value=""};
+$("clr").onclick=()=>{if(confirm("Cancellare lo storico?")){H=[];try{localStorage.removeItem(KEY)}catch(_){}drawHist()}};
+drawHist();
+
+const PLANPROMPT='Estrai la scheda di allenamento dal PDF. Rispondi SOLO con JSON valido, senza backtick: {"giorni":[{"nome":"","quando":"giorno della settimana o vuoto","warmup":"testo o vuoto","esercizi":[{"nome":"","serie":0,"reps":"es. 8-10","recupero_s":0,"note":"note tecniche brevi"}]}],"note_generali":"regole e protocolli rilevanti, brevi"}. Converti i recuperi in secondi (1:30 = 90). Includi tutti i giorni; per i circuiti usa serie = giri e il recupero tra gli esercizi; per il giorno di sola bici/cardio usa un solo elemento con serie 1 e recupero_s null. Ignora filigrane e testo ripetuto.';
+let PLAN=null,WLOG={},tEnd=0,tInt=null;
+try{PLAN=JSON.parse(ls("plan")||"null")}catch(e){}
+try{WLOG=JSON.parse(ls("wlog")||"{}")}catch(e){}
+function beep(){try{const a=new AudioContext(),o=a.createOscillator();o.connect(a.destination);o.frequency.value=880;o.start();setTimeout(()=>{o.stop();a.close()},400)}catch(e){}}
+function tick(){const r=Math.max(0,Math.round((tEnd-Date.now())/1000));$("tt").textContent=Math.floor(r/60)+":"+String(r%60).padStart(2,"0");if(!r){clearInterval(tInt);beep();try{navigator.vibrate([300,150,300])}catch(e){}setTimeout(()=>{$("tb").style.display="none"},3000)}}
+function startTimer(s,n){tEnd=Date.now()+s*1000;clearInterval(tInt);$("tn").textContent=n;$("tb").style.display="flex";tick();tInt=setInterval(tick,250)}
+$("tx").onclick=()=>{clearInterval(tInt);$("tb").style.display="none"};
+function renderPlan(){const c=$("plan");c.textContent="";if(!PLAN){c.appendChild(el("div","mut","Nessuna scheda importata."));return}
+ (PLAN.giorni||[]).forEach((g,gi)=>{const d=el("details");d.style.margin="8px 0";const sm=el("summary");sm.appendChild(el("strong",null,g.nome||"Giorno "+(gi+1)));if(g.quando)sm.appendChild(el("span","mut"," · "+g.quando));d.appendChild(sm);
+  if(g.warmup)d.appendChild(el("p","mut","Riscaldamento: "+g.warmup));
+  const t=el("table");
+  (g.esercizi||[]).forEach(x=>{const k=gi+"|"+x.nome,tr=el("tr"),a=el("td");a.appendChild(el("strong",null,x.nome));
+   a.appendChild(el("div","mut",x.serie+" × "+x.reps+(x.recupero_s?" · rec "+x.recupero_s+" s":"")));if(x.note)a.appendChild(el("div","mut",x.note));
+   const b=el("td"),inp=el("input"),L=WLOG[k]||[],lab=el("div","mut",L.length?"Ultimo: "+L[L.length-1].d:"");
+   inp.placeholder="Pesi (es. 24/24/22)";inp.style.width="100%";inp.style.boxSizing="border-box";inp.value=L.length?L[L.length-1].v:"";
+   inp.onchange=()=>{const v=inp.value.trim();if(!v)return;(WLOG[k]=WLOG[k]||[]).push({d:new Date().toISOString().slice(0,10),v});ls("wlog",JSON.stringify(WLOG));lab.textContent="Salvato"};
+   b.append(inp,lab);
+   if(x.recupero_s){const bt=el("button","sec","⏱ "+x.recupero_s+" s");bt.style.marginTop="4px";bt.onclick=()=>startTimer(x.recupero_s,x.nome);b.appendChild(bt)}
+   tr.append(a,b);t.appendChild(tr)});
+  d.appendChild(t);c.appendChild(d)});
+ if(PLAN.note_generali)c.appendChild(el("p","mut",PLAN.note_generali))}
+$("pdfb").onclick=()=>$("pdf").click();
+$("pdf").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+ if(!sample){$("pst").textContent="Inserisci prima la chiave API nelle Impostazioni.";$("set").open=true;return}
+ $("pst").textContent="Leggo la scheda…";
+ try{const data=await b64(f);const r=await callClaude(PLANPROMPT,[],[{type:"document",source:{type:"base64",media_type:"application/pdf",data}}]);
+  const t=r.text;PLAN=JSON.parse(t.slice(t.indexOf("{"),t.lastIndexOf("}")+1));ls("plan",JSON.stringify(PLAN));renderPlan();$("pst").textContent="Scheda importata."}
+ catch(err){$("pst").textContent="Errore: "+(err&&err.message||"riprova")}};
+function engine(){
+ const E=H.filter(h=>h.metrics&&h.metrics.fc_riposo>0&&h.metrics.hrv>0).sort((a,b)=>a.date<b.date?-1:1);
+ if(E.length<11)return{lvl:"nd",why:"Servono almeno 10 notti di storico: importa lo storico iniziale o continua ad analizzare."};
+ const med=a=>{a=a.slice().sort((x,y)=>x-y);const n=a.length;return n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2};
+ const cl=x=>Math.max(-4,Math.min(6,x));
+ const z=i=>{const b=E.slice(Math.max(0,i-30),i);if(b.length<10)return null;
+  const h=b.map(e=>e.metrics.fc_riposo),v=b.map(e=>e.metrics.hrv),t=b.map(e=>e.metrics.durata_h).filter(x=>x>0);
+  const mh=med(h),mv=med(v),sh=Math.max(2,1.48*med(h.map(x=>Math.abs(x-mh)))),sv=Math.max(6,1.48*med(v.map(x=>Math.abs(x-mv)))),c=E[i].metrics;
+  return{zh:cl((c.fc_riposo-mh)/sh),zv:cl((mv-c.hrv)/sv),dt:t.length?(c.durata_h||0)-med(t):0,dh:c.fc_riposo-mh,dv:c.hrv-mv,mh,mv}};
+ const i=E.length-1,a=z(i),last=E[i];if(!a)return{lvl:"nd",why:"Storico insufficiente.",last};
+ const sc=(a.zh+a.zv)/2,f=x=>(x>0?"+":"")+Math.round(x);
+ let lvl="verde",why="Valori nella tua norma (FC a riposo "+last.metrics.fc_riposo+" bpm, HRV "+last.metrics.hrv+" ms; baseline "+Math.round(a.mh)+" bpm / "+Math.round(a.mv)+" ms).";
+ if(sc>=2.5){lvl="rosso";why="FC a riposo "+f(a.dh)+" bpm e HRV "+f(a.dv)+" ms rispetto alla tua baseline: possibile malattia o forte sovraccarico. Riposo, idratazione, niente allenamenti intensi."}
+ else if(sc>=1.5||(a.dt>=2&&a.zv>=0.5)){lvl="giallo";why="Primi segnali: FC a riposo "+f(a.dh)+" bpm, HRV "+f(a.dv)+" ms"+(a.dt>=2?", sonno molto più lungo del solito":"")+". Tieni d’occhio i prossimi giorni e alleggerisci."}
+ return{lvl,why,last}}
+function showSem(){const s=$("sem");s.textContent="";const e=engine();if(!e)return;
+ const c=el("div","card"),r=el("div","row");r.appendChild(el("strong",null,"Semaforo di recupero"));
+ r.appendChild(el("span","pill "+(e.lvl==="rosso"?"allerta":e.lvl==="giallo"?"attenzione":e.lvl==="verde"?"ok":""),e.lvl==="nd"?"in attesa":e.lvl));
+ c.appendChild(r);c.appendChild(el("div","mut",e.why)+"");
+ c.lastChild.textContent=e.why;
+ if(e.last){const b=el("button","sec",e.last.ill?"Rimuovi segnalazione malattia":"Segna questa notte come malattia");b.style.marginTop="8px";
+  b.onclick=()=>{e.last.ill=!e.last.ill;try{localStorage.setItem(KEY,JSON.stringify(H.slice(-900)))}catch(_){}showSem()};c.appendChild(b)}
+ s.appendChild(c)}
+async function b64(b){return new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(",")[1]);f.readAsDataURL(b)})}
+async function callClaude(prompt,imgs,docs=[]){
+  const key=ls("ak"),model=ls("am")||"claude-sonnet-5-5";
+  const content=[];for(const b of imgs)content.push({type:"image",source:{type:"base64",media_type:"image/jpeg",data:await b64(b)}});
+  for(const d of docs)content.push(d);content.push({type:"text",text:prompt});
+  const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model,max_tokens:4096,messages:[{role:"user",content}]})});
+  const j=await r.json();if(!r.ok)throw new Error(j.error&&j.error.message||"Errore API");
+  return {text:j.content.map(x=>x.text||"").join("")};
+}
+function refresh(){sample=!!ls("ak");$("setst").textContent=sample?"":"· inserisci la chiave API";$("go").disabled=!files.length||!sample;if(!sample)$("set").open=true}
+$("key").value=ls("ak");$("mdl").value=ls("am");$("prof").value=PROFILE;
+$("savs").onclick=()=>{ls("ak",$("key").value.trim());ls("am",$("mdl").value.trim());PROFILE=$("prof").value;ls("ap",PROFILE);refresh()};
+refresh();
+renderPlan();
+showSem();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script></body></html>
